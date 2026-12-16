@@ -25,7 +25,7 @@ import { withAnalytics } from '../analytics';
 import { StaticBillingAddress } from '../billing';
 import { EmptyCartMessage } from '../cart';
 import { withCheckout } from '../checkout';
-// import { ErrorModal, isCustomError } from '../common/error';
+import { ErrorModal, isCustomError } from '../common/error';
 import { retry } from '../common/utility';
 import {
     CheckoutButtonContainer,
@@ -40,7 +40,6 @@ import { SubscribeSessionStorage } from '../customer/SubscribeSessionStorage';
 import { EmbeddedCheckoutStylesheet, isEmbedded } from '../embeddedCheckout';
 import { PromotionBannerList } from '../promotion';
 import { hasSelectedShippingOptions, isUsingMultiShipping, StaticConsignment } from '../shipping';
-import { ShippingOptionExpiredError } from '../shipping/shippingOption';
 import { LazyContainer, LoadingNotification, LoadingOverlay } from '../ui/loading';
 import { MobileView } from '../ui/responsive';
 
@@ -218,22 +217,9 @@ class Checkout extends Component<
             extensionService.preloadExtensions();
 
             const { links: { siteLink = '' } = {} } = data.getConfig() || {};
-            // const errorFlashMessages = data.getFlashMessages('error') || [];
-
-            // if (errorFlashMessages.length) {
-            //     const { language } = this.props;
-
-            //     this.setState({
-            //         error: new CustomError({
-            //             title:
-            //                 errorFlashMessages[0].title ||
-            //                 language.translate('common.error_heading'),
-            //             message: errorFlashMessages[0].message,
-            //             data: {},
-            //             name: 'default',
-            //         }),
-            //     });
-            // }
+            // Storefront error flash messages are intentionally not shown here: they
+            // flashed on load in the IBC flow (commit f8fccc3, July 2024). Still to be
+            // investigated before re-enabling; CheckoutNew.tsx does show them.
 
             const messenger = createEmbeddedMessenger({ parentOrigin: siteLink });
 
@@ -288,22 +274,22 @@ class Checkout extends Component<
     }
 
     render(): ReactNode {
-        const { isHidingStepNumbers } = this.state;
+        const { error, isHidingStepNumbers } = this.state;
         let errorModal = null;
 
-        // if (error) {
-        //     if (isCustomError(error)) {
-        //         errorModal = (
-        //             <ErrorModal
-        //                 error={error}
-        //                 onClose={this.handleCloseErrorModal}
-        //                 title={error.title}
-        //             />
-        //         );
-        //     } else {
-        //         errorModal = <ErrorModal error={error} onClose={this.handleCloseErrorModal} />;
-        //     }
-        // }
+        if (error) {
+            if (isCustomError(error)) {
+                errorModal = (
+                    <ErrorModal
+                        error={error}
+                        onClose={this.handleCloseErrorModal}
+                        title={error.title}
+                    />
+                );
+            } else {
+                errorModal = <ErrorModal error={error} onClose={this.handleCloseErrorModal} />;
+            }
+        }
 
         return (
             <div className={classNames({ 'is-embedded': isEmbedded(), 'remove-checkout-step-numbers': isHidingStepNumbers })} data-test="checkout-page-container" id="checkout-page-container">
@@ -651,16 +637,17 @@ class Checkout extends Component<
             !newHasSelectedShippingOptions &&
             isShippingStepFinished
         ) {
+            // The "shipping option expired" popup is deliberately not shown, matching
+            // CheckoutNew.tsx (PR #2, remove-shipping-popup).
             this.navigateToStep(CheckoutStepType.Shipping);
-            this.setState({ error: new ShippingOptionExpiredError() });
         }
 
         this.setState({ hasSelectedShippingOptions: newHasSelectedShippingOptions });
     };
 
-    // private handleCloseErrorModal: () => void = () => {
-    //     this.setState({ error: undefined });
-    // };
+    private handleCloseErrorModal: () => void = () => {
+        this.setState({ error: undefined });
+    };
 
     private handleExpanded: (type: CheckoutStepType) => void = (type) => {
         const { analyticsTracker } = this.props;
