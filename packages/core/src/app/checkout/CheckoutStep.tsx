@@ -95,7 +95,6 @@ export default class CheckoutStep extends Component<CheckoutStepProps, CheckoutS
 
   private renderContent(): ReactNode {
     const { children, isActive, isBusy } = this.props;
-    console.log('checkout ::::: ')
 
     return (
       <MobileView>

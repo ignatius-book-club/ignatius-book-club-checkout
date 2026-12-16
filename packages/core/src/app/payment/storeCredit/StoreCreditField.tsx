@@ -44,7 +44,6 @@ const StoreCreditField: FunctionComponent<StoreCreditFieldProps & WithCurrencyPr
      * This keeps the logic UI-scoped, predictable, and version-safe.
      */
     const { isParent } = useParentContext();
-    console.log("🚀 ~ StoreCreditField ~ isParent:", isParent)
 
     const handleChange = useCallback((event) => onChange(event.target.checked), [onChange]);
     const labelContent = useMemo(
