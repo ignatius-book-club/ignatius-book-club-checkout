@@ -47,7 +47,6 @@ const CheckoutAppWithCookies = (props: CheckoutAppProps) => {
    */
   const [cookies] = useCookies(['ibc_newCheckoutId', 'ibc_isParent']);
   
-  console.log("🚀 ~ CheckoutAppWithCookies ~ cookies:", cookies?.ibc_newCheckoutId, cookies?.ibc_isParent)
 
   /**
    * Determines whether the current checkout flow is a Parent (eWallet) flow.
